@@ -29,7 +29,7 @@ high_DP<-function(seed,n){
   x_int = model.matrix(~.^2-1, data=x_des)
   
   sim.data<-data.frame(x=x_int,d=as.integer(d),y=y)
-  Nv<-100
+  Nv<-200
   ps <- glm(d ~ x[,1]+x[,2]+x[,5]+x[,2]*x[,5]+x[,1]*x[,2],family = binomial(link = "logit"))$fitted.values
   sim.data$pred<-predict(lm(y ~ d+ps))
   
