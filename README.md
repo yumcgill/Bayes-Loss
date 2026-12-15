@@ -1,6 +1,6 @@
 This repository contains the R code used to implement the simulation studies in the paper:
 
-[**Non-parametric Bayesian causal inference via loss functions: computation and validation**]  by Yu Luo, David A. Stephens, Daniel J. Graham, Emma J. McCoy
+**Non-parametric Bayesian causal inference via loss functions: computation and validation**  by Yu Luo, David A. Stephens, Daniel J. Graham, Emma J. McCoy
 
 The code is organized by simulation studies corresponding to the examples presented in the paper, together with additional experiments assessing the validity and calibration of the Gibbs posterior.
 
