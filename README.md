@@ -1,10 +1,6 @@
 This repository contains the R code used to implement the simulation studies:
 
-<<<<<<< HEAD
 **Nonparametric Bayesian inference for loss-defined parameters, with application to treatment effects**  by Yu Luo, David A. Stephens, Daniel J. Graham, Emma J. McCoy
-=======
-**Non-parametric Bayesian causal inference via loss functions: computation and validation**  by Yu Luo, David A. Stephens, Daniel J. Graham, Emma J. McCoy
->>>>>>> 7a991b4dec8d80d3e68f66e64a310b37c5c43106
 
 The code is organized by simulation studies corresponding to the examples presented in the paper, together with additional experiments assessing the validity and calibration of the Gibbs posterior.
 
