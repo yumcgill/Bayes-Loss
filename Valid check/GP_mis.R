@@ -96,26 +96,44 @@ GP_Valid_mis<-function(seed,N,al,Nv,sigma_out){
   ps <- glm(D ~ u1+x2+x3,data=sim.data,family = binomial(link = "logit"))$fitted.values
   sim.data$pred<-predict(lm(Y ~ D+ps))
   
-  for (i in 1:1000){ 
+  for (i in 1:1000){
     
-    datasetnew<-sim.data
-    u<-runif(Nv)
-    for(nv in 1:Nv){
-      if(u[nv] > al/(al+N+nv-1)){
-        ind<-sample(1:(N+nv-1),size=1)
-        datasetnew<-rbind(datasetnew,datasetnew[ind,])
-      }else{
-        ind<-sample(1:(N+nv-1),size=1)
-        newdata<-datasetnew[ind,]
-        newdata$Y<-rnorm(1,newdata$pred,1)
-        datasetnew<-rbind(datasetnew,newdata)
+    # DP posterior weights: W_i = E_i/T for the data, W_0 = E_0/T for the base measure
+    E<-rexp(N)
+    E0<-rgamma(1,shape=al)
+  
+    cnt<-as.vector(rmultinom(1,size=Nv,prob=c(E,E0)))
+    m0<-cnt[N+1]
+    cnt<-cnt[1:N]
+    
+    datasetnew<-sim.data[cnt>0,]
+    datasetnew$w<-cnt[cnt>0]
+ 
+    if (m0>0){
+      ind0<-numeric(m0)
+      Y0<-numeric(m0)
+      u<-runif(m0)
+      for(nv in 1:m0){
+        if(nv==1 || u[nv] < al/(al+nv-1)){
+          ind0[nv]<-sample(1:N,size=1)
+          Y0[nv]<-rnorm(1,sim.data$pred[ind0[nv]],1)
+        }else{
+          ind<-sample(1:(nv-1),size=1)
+          ind0[nv]<-ind0[ind]
+          Y0[nv]<-Y0[ind]
+        }
       }
+      newdata<-sim.data[ind0,]
+      newdata$Y<-Y0
+      newdata$w<-1
+      datasetnew<-rbind(datasetnew,newdata)
     }
-    resamp.data <- datasetnew[-c(1:N),]
     
-    resamp.data$ps <-glm(D ~ u1+x2+x3,data=resamp.data,family = binomial(link = "logit"))$fitted.values
+    resamp.data <- datasetnew
     
-    mod <- lm( Y ~ D+ps, data=resamp.data)
+    resamp.data$ps <-suppressWarnings(glm(D ~ u1+x2+x3,data=resamp.data,weights=w,family = binomial(link = "logit"))$fitted.values)
+    
+    mod <- lm( Y ~ D+ps, data=resamp.data, weights=w)
     
     post_theta1<-c(post_theta1,mod$coefficients[2])
     
@@ -129,11 +147,17 @@ GP_Valid_mis<-function(seed,N,al,Nv,sigma_out){
 
 ## n = 100
 ##alpha = 1
-GP_Valid_mis_1<-mclapply(sample(c(1:100000000),1000),function(x) GP_Valid_mis(x,100,1,2000,100))
+GP_Valid_mis_1<-mclapply(sample(c(1:100000000),1000),
+                               function(x) GP_Valid_mis(x,10000,1,2000,100),
+                               mc.cores = 8)
 ##alpha = 10
-GP_Valid_mis_10<-mclapply(sample(c(1:100000000),1000),function(x) GP_Valid_mis(x,100,10,2000,100))
+GP_Valid_mis_10<-mclapply(sample(c(1:100000000),1000),
+                         function(x) GP_Valid_mis(x,10000,10,2000,100),
+                         mc.cores = 8)
 ##alpha = 100
-GP_Valid_mis_100<-mclapply(sample(c(1:100000000),1000),function(x) GP_Valid_mis(x,100,100,2000,100))
+GP_Valid_mis_100<-mclapply(sample(c(1:100000000),1000),
+                         function(x) GP_Valid_mis(x,10000,100,2000,100),
+                         mc.cores = 8)
 
 ks.test(unlist(GP_Valid_mis_1),punif,0,1)
 
@@ -143,13 +167,18 @@ ks.test(unlist(GP_Valid_mis_100),punif,0,1)
 
 ## n = 10000
 ##alpha = 1
-GP_Valid_mis_1_10kv1<-mclapply(sample(c(1:100000000),1000),function(x) GP_Valid_mis(x,10000,1,40000,100))
+GP_Valid_mis_1_10kv1<-mclapply(sample(c(1:100000000),1000),
+                               function(x) GP_Valid_mis(x,10000,1,100000,100),
+                               mc.cores = 8)
+
 ##alpha = 10
-GP_Valid_mis_10_10kv1<-mclapply(sample(c(1:100000000),1000),function(x) GP_Valid_mis(x,10000,10,40000,100))
+GP_Valid_mis_10_10kv1<-mclapply(sample(c(1:100000000),1000),
+                                function(x) GP_Valid_mis(x,10000,10,100000,100),
+                                mc.cores = 8)
 ##alpha = 100
-GP_Valid_mis_100_10kv1<-mclapply(sample(c(1:100000000),1000),function(x) GP_Valid_mis(x,10000,100,40000,100))
-
-
+GP_Valid_mis_100_10kv1<-mclapply(sample(c(1:100000000),1000),
+                                 function(x) GP_Valid_mis(x,10000,100,100000,100),
+                                 mc.cores = 8)
 ks.test(unlist(GP_Valid_mis_1_10kv1),punif,0,1)
 
 ks.test(unlist(GP_Valid_mis_10_10kv1),punif,0,1)

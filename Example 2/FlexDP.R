@@ -44,45 +44,60 @@ DP_flex<-function(seed,N){
   
   post_theta1<-NULL
   
-  for (i in 1:1000){ 
+  for (i in 1:1000){
     
-    datasetnew<-sim.data
-    u<-runif(Nv)
-    for(nv in 1:Nv){
-      if(u[nv] > al/(al+N+nv-1)){
-        ind<-sample(1:(N+nv-1),size=1)
-        datasetnew<-rbind(datasetnew,datasetnew[ind,])
-      }else{
-        ind<-sample(1:(N+nv-1),size=1)
-        newdata<-datasetnew[ind,]
-        newdata$Y<-rnorm(1,newdata$pred,1)
-        datasetnew<-rbind(datasetnew,newdata)
+    E<-rexp(N)
+    E0<-rgamma(1,shape=al)
+    cnt<-as.vector(rmultinom(1,size=Nv,prob=c(E,E0)))
+    m0<-cnt[N+1]
+    cnt<-cnt[1:N]
+    
+    datasetnew<-sim.data[cnt>0,]
+    datasetnew$w<-cnt[cnt>0]
+    
+    if (m0>0){
+      ind0<-numeric(m0)
+      Y0<-numeric(m0)
+      u<-runif(m0)
+      for(nv in 1:m0){
+        if(nv==1 || u[nv] < al/(al+nv-1)){
+          ind0[nv]<-sample(1:N,size=1)
+          Y0[nv]<-rnorm(1,sim.data$pred[ind0[nv]],1)
+        }else{
+          ind<-sample(1:(nv-1),size=1)
+          ind0[nv]<-ind0[ind]
+          Y0[nv]<-Y0[ind]
+        }
       }
+      newdata<-sim.data[ind0,]
+      newdata$Y<-Y0
+      newdata$w<-1
+      datasetnew<-rbind(datasetnew,newdata)
     }
     
+    resamp.data <- datasetnew
     
-    resamp.data <- datasetnew[-c(1:N),]
-    
-    resamp.data$ps <-glm(D ~ x1+x2+x3+x4,data=resamp.data,family = binomial(link = "logit"))$fitted.values
+    resamp.data$ps <-suppressWarnings(glm(D ~ x1+x2+x3+x4,data=resamp.data,weights=w,family = binomial(link = "logit"))$fitted.values)
     
     data.alltrt <- resamp.data
     data.alltrt$D <- 1
     data.nontrt <- resamp.data
     data.nontrt$D <- 0
     
-    mod1.lmX <- lm(Y ~ D+I(D*x1)+ps+I(ps*x1),data=resamp.data)
+    mod1.lmX <- lm(Y ~ D+I(D*x1)+ps+I(ps*x1),data=resamp.data,weights=w)
     
-    APO.lmX.1 <- mean(predict(mod1.lmX,data.alltrt))
-    APO.lmX.0 <- mean(predict(mod1.lmX,data.nontrt))
+    APO.lmX.1 <- weighted.mean(predict(mod1.lmX,data.alltrt),resamp.data$w)
+    APO.lmX.0 <- weighted.mean(predict(mod1.lmX,data.nontrt),resamp.data$w)
     post_theta1<-c(post_theta1,APO.lmX.1 - APO.lmX.0)
   }
   
   postmean_theta1<-mean(post_theta1)
-  ci<-0 
+  ci<-0
   if(quantile(post_theta1,prob=c(0.025))<3 && quantile(post_theta1,prob=c(0.975))>3) {ci<-1}
   return(list(theta=postmean_theta1,ci=ci))
   
 }
+
 
 
 DP_flex_200<-mclapply(sample(c(1:100000000),1000),function(x) DP_flex(x,200))
